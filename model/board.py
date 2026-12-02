@@ -30,4 +30,32 @@ class Board:
             self.grid[row + offset_row][col + offset_col] = piece.color
         return self.clear_full_lines()
 
-    
+    # check for full lines and return their coordinates
+    def full_lines(self, extra_cells=()):
+        rows = []
+        cols = []
+        for row in range(BOARD_SIZE):
+            if all(self.grid[row][col] or (row, col) in extra_cells
+                   for col in range(BOARD_SIZE)):
+                rows.append(row)
+        for col in range(BOARD_SIZE):
+            if all(self.grid[row][col] or (row, col) in extra_cells
+                   for row in range(BOARD_SIZE)):
+                cols.append(col)
+        return rows, cols
+
+    # clear full lines from the board
+    def clear_full_lines(self):
+        # Find both sets of lines before clearing, including any intersections.
+        rows, cols = self.full_lines()
+        self.last_cleared = set()
+        for row in rows:
+            for col in range(BOARD_SIZE):
+                self.last_cleared.add((row, col))
+        for col in cols:
+            for row in range(BOARD_SIZE):
+                self.last_cleared.add((row, col))
+
+        for row, col in self.last_cleared:
+            self.grid[row][col] = EMPTY
+        return len(rows) + len(cols)
