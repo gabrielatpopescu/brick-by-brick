@@ -59,3 +59,19 @@ class Board:
         for row, col in self.last_cleared:
             self.grid[row][col] = EMPTY
         return len(rows) + len(cols)
+
+    # find all valid positions for a piece
+    def valid_positions(self, piece):
+        for row in range(BOARD_SIZE - piece.height + 1):
+            for col in range(BOARD_SIZE - piece.width + 1):
+                if self.can_place(piece, row, col):
+                    # does not return a list
+                    # yields the valid positions one by one
+                    yield row, col
+
+    # check if there are any valid moves left for current round
+    def has_valid_moves(self, hand):
+        for piece in hand:
+            if piece is not None and next(self.valid_positions(piece), None) is not None:
+                return True
+        return False
