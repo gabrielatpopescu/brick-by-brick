@@ -43,3 +43,18 @@ class Piece:
             for col in range(self.width):
                 if shape[row][col]:
                     self.cells.append((row, col))
+
+# generate pieces randomly
+class PieceFactory:
+    def __init__(self, seed=None):
+        self.random = random.Random(seed)
+
+    def spawn_hand(self, count=3):
+        # generate a round of 3 pieces
+        hand = []
+        for name, shape in self.random.sample(SHAPES, count):
+            # random color of the piece
+            color = self.random.randint(1, COLOR_COUNT)
+            # create object and add to the round
+            hand.append(Piece(name, shape, color))
+        return hand
