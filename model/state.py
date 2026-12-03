@@ -1,0 +1,26 @@
+from model.board import Board
+from model.pieces import PieceFactory
+from utils.storage import StorageManager
+
+# states and constants
+
+LINE_POINTS = 10
+COMBO_POINTS = 5
+
+
+class GameState:
+    def __init__(self, storage=None, seed=None):
+        # initialize with storage manager
+        if storage is not None:
+            self.storage = storage
+        else:
+            self.storage = StorageManager()
+        self.high_score = self.storage.load_high_score()
+        # create all pieces and spawn a new round
+        self.factory = PieceFactory(seed)
+        # restart the game state
+        self.restart()
+        # initial state
+        self.status = MENU
+
+    
