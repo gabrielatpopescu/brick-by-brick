@@ -25,4 +25,17 @@ class GameState:
         # initial state
         self.status = MENU
 
-    
+    # new game
+    def restart(self):
+        # new board
+        self.board = Board()
+        # new round
+        self.hand = self.factory.spawn_hand()
+        # reset score and combo
+        self.score = 0
+        self.combo = 0
+        self.lines_cleared = 0
+        self.last_move = None
+        self.save_failed = False
+        # change state
+        self.status = PLAYING
