@@ -86,3 +86,12 @@ class GameState:
         
         # successful placement
         return True
+
+    # game over and score update
+    def finish(self):
+        self.status = GAME_OVER
+        if self.score > self.high_score:
+            try:
+                self.high_score = self.storage.save_high_score(self.score)
+            except OSError:
+                self.save_failed = True
