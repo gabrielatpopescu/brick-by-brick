@@ -142,3 +142,29 @@ class GameState:
         self.factory.random.setstate(random_state)
         self.last_move = None
         return True
+
+    # highlight the best move for the current round
+    def get_hint(self):
+        # only in plying state
+        if self.status != PLAYING:
+            return None
+
+        best_move = None
+        best_lines = -1
+        for index, piece in enumerate(self.hand):
+            if piece is None:
+                continue
+            # keeps the first move that clears the most lines
+            for row, col in self.board.valid_positions(piece):
+                cells = set()
+                for dr, dc in piece.cells:
+                    cell_row = row + dr
+                    cell_col = col + dc
+                    cells.add((cell_row, cell_col)) 
+
+                rows, cols = self.board.full_lines(cells)
+                lines = len(rows) + len(cols)
+                if lines > best_lines:
+                    best_lines = lines
+                    best_move = index, row, col
+        return best_move
