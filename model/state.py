@@ -3,7 +3,9 @@ from model.pieces import PieceFactory
 from utils.storage import StorageManager
 
 # states and constants
-
+MENU = "menu"
+PLAYING = "playing"
+GAME_OVER = "game_over"
 LINE_POINTS = 10
 COMBO_POINTS = 5
 
