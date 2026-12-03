@@ -8,6 +8,22 @@ PLAYING = "playing"
 GAME_OVER = "game_over"
 LINE_POINTS = 10
 COMBO_POINTS = 5
+THEME_UNLOCK_SCORES = {
+    "Workshop": 0,
+    "Winter": 100,
+    "Halloween": 300,
+}
+
+
+def unlocked_theme_count(high_score):
+    return sum(high_score >= score for score in THEME_UNLOCK_SCORES.values())
+
+
+def next_theme_unlock(high_score):
+    for theme_name, score in THEME_UNLOCK_SCORES.items():
+        if score > 0 and high_score < score:
+            return theme_name, score
+    return None
 
 
 class GameState:
@@ -78,6 +94,8 @@ class GameState:
         else:
             self.combo = 0
 
+        self.update_high_score()
+
         # check if the round is over
         if all(piece is None for piece in self.hand):
             self.hand = self.factory.spawn_hand()
@@ -90,8 +108,37 @@ class GameState:
     # game over and score update
     def finish(self):
         self.status = GAME_OVER
-        if self.score > self.high_score:
-            try:
-                self.high_score = self.storage.save_high_score(self.score)
-            except OSError:
-                self.save_failed = True
+        self.update_high_score(persist=True)
+
+    def update_high_score(self, persist=False):
+        previous_high_score = self.high_score
+        self.high_score = max(self.high_score, self.score)
+        # check if a new theme can be unlocked
+        reached_theme_milestone = any(
+            previous_high_score < score <= self.high_score
+            for score in THEME_UNLOCK_SCORES.values()
+        )
+        if not persist and not reached_theme_milestone:
+            return
+
+        # persist the high score to storage
+        try:
+            self.high_score = self.storage.save_high_score(self.high_score)
+            self.save_failed = False
+        except OSError:
+            self.save_failed = True
+
+    # undo the last move
+    def undo(self):
+        if self.status != PLAYING or self.last_move is None:
+            return False
+        grid, hand, score, combo, lines, random_state = self.last_move
+        self.board.grid = grid
+        self.board.last_cleared.clear()
+        self.hand = hand
+        self.score = score
+        self.combo = combo
+        self.lines_cleared = lines
+        self.factory.random.setstate(random_state)
+        self.last_move = None
+        return True
