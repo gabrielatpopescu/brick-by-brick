@@ -1,0 +1,60 @@
+import random
+
+
+# each piece starts at the top left of its bounding rectangle
+# all possible shapes defined here
+# collection of tuples
+SHAPES = (
+    ("dot", ((1,),)),
+    ("pair", ((1, 1),)),
+    ("pair_v", ((1,), (1,))),
+    ("line_3", ((1, 1, 1),)),
+    ("line_3_v", ((1,), (1,), (1,))),
+    ("line_4", ((1, 1, 1, 1),)),
+    ("line_4_v", ((1,), (1,), (1,), (1,))),
+    ("line_5", ((1, 1, 1, 1, 1),)),
+    ("line_5_v", ((1,), (1,), (1,), (1,), (1,))),
+    ("square_2", ((1, 1), (1, 1))),
+    ("square_3", ((1, 1, 1), (1, 1, 1), (1, 1, 1))),
+    ("corner", ((1, 0), (1, 1))),
+    ("corner_up", ((1, 1), (0, 1))),
+    ("long_corner", ((1, 0, 0), (1, 0, 0), (1, 1, 1))),
+    ("long_corner_up", ((1, 1, 1), (0, 0, 1), (0, 0, 1))),
+    ("tee", ((1, 1, 1), (0, 1, 0))),
+    ("tee_up", ((0, 1, 0), (1, 1, 1))),
+    ("zigzag", ((0, 1, 1), (1, 1, 0))),
+    ("zagzig", ((1, 1, 0), (0, 1, 1))),
+    ("rectangle", ((1, 1, 1), (1, 1, 1))),
+)
+
+# possible colors
+COLOR_COUNT = 6
+
+class Piece:
+    # initialize the piece
+    def __init__(self, name, shape, color):
+        self.name = name
+        self.height = len(shape)
+        self.width = len(shape[0])
+        self.color = color
+        # coordinates of the cells
+        self.cells = []
+        for row in range(self.height):
+            for col in range(self.width):
+                if shape[row][col]:
+                    self.cells.append((row, col))
+
+# generate pieces randomly
+class PieceFactory:
+    def __init__(self, seed=None):
+        self.random = random.Random(seed)
+
+    def spawn_hand(self, count=3):
+        # generate a round of 3 pieces
+        hand = []
+        for name, shape in self.random.sample(SHAPES, count):
+            # random color of the piece
+            color = self.random.randint(1, COLOR_COUNT)
+            # create object and add to the round
+            hand.append(Piece(name, shape, color))
+        return hand
