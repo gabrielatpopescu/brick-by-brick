@@ -29,6 +29,10 @@ while running:
 	):
 		pygame.draw.rect(screen, (255, 190, 80), btn, 2)
 
+	pygame.draw.rect(screen, (235, 90, 90), layout.MODAL, 2)
+	pygame.draw.rect(screen, (235, 90, 90), layout.OVER_RESTART, 2)
+	pygame.draw.rect(screen, (235, 90, 90), layout.OVER_MENU, 2)
+
 	pygame.display.flip()
 
 pygame.quit()
