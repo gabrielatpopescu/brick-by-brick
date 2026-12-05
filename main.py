@@ -15,6 +15,20 @@ while running:
 
 	pygame.draw.rect(screen, (80, 200, 120), layout.BOARD, 2)
 
+	for slot in layout.SLOTS:
+		pygame.draw.rect(screen, (90, 160, 255), slot, 2)
+
+	for btn in (
+		layout.START,
+		layout.UNDO,
+		layout.HINT,
+		layout.RESTART,
+		layout.MENU_BUTTON,
+		layout.THEME,
+		layout.SOUND,
+	):
+		pygame.draw.rect(screen, (255, 190, 80), btn, 2)
+
 	pygame.display.flip()
 
 pygame.quit()
