@@ -11,7 +11,7 @@ class Sound:
 		self.effects = {}
 		self.muted = False
 
-		# initializeaza nixerul audio si genereaza efectele sonore ale jocului.
+		# initializeaza mixerul audio si genereaza efectele sonore ale jocului.
 		# daca nu exista dispozitiv audio disponibil, lasa dictionarul gol ca jocul sa poata rula in continuare
 		try:
 			if not pygame.mixer.get_init():
@@ -25,4 +25,20 @@ class Sound:
 				}
 		except (pygame.error, RuntimeError, ValueError):
 			self.effects = {}
-	
+
+	def make_sound(self, frequencies, duration, rate, channels):
+		# genereaza un sunet scurt din unde sinusoidale cu scadere treptata a volumului
+		frames = int(duration * rate)
+		samples = array("h")
+		for frame in range(frames):
+			wave = sum(sin(2 * pi * freq * frame / rate) for freq in frequencies)
+			fade = 1 - frame / frames
+			volume = int(3200 * fade * wave / len(frequencies))
+			for _ in range(channels):
+				samples.append(volume)
+		return pygame.mixer.Sound(buffer=samples)
+
+	def play(self, effect):
+		# reda efectul sonor cerut daca sunetul nu este oprit si efectul exista
+		if not self.muted and effect in self.effects:
+			self.effects[effect].play()
