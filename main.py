@@ -1,26 +1,20 @@
-# main placeholder
-from model.board import Board
-from model.pieces import Piece, PieceFactory
+import pygame
+from view import layout
 
+pygame.init()
+screen = pygame.display.set_mode((layout.WIDTH, layout.HEIGHT))
+pygame.display.set_caption("Brick by Brick")
 
-def main():
-    board = Board()
-    piece = Piece("dot", ((1,),), 1)
+running = True
+while running:
+	for event in pygame.event.get():
+		if event.type == pygame.QUIT:
+			running = False
 
-    if not board.can_place(piece, 0, 0):
-        raise SystemExit("piesa nu poate fi pusa pe tabla goala")
-    board.place_piece(piece, 0, 0)
-    if board.can_place(piece, 0, 0):
-        raise SystemExit("piesa nu ar trebui sa incapa pe o pozitie ocupata")
+	screen.fill((25, 25, 30))
 
-    hand = PieceFactory(seed=1).spawn_hand()
-    if len(hand) != 3:
-        raise SystemExit("runda trebuie sa aiba trei piese")
-    if len({piece.name for piece in hand}) != 3:
-        raise SystemExit("piesele din mana trebuie sa fie diferite")
+	pygame.draw.rect(screen, (80, 200, 120), layout.BOARD, 2)
 
-    print("Logica functioneaza")
+	pygame.display.flip()
 
-
-if __name__ == "__main__":
-    main()
+pygame.quit()
