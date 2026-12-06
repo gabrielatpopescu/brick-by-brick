@@ -1,17 +1,17 @@
-# board will be 8 x 8
+# tabla va avea 8 x 8 celule
 BOARD_SIZE = 8
 EMPTY = 0
 
 
 class Board:
-    # initialize the board
+    # initializeaza tabla
     def __init__(self):
-        # create array of empty cells
+        # creeaza o matrice cu celule goale
         self.grid = [[EMPTY] * BOARD_SIZE for i in range(BOARD_SIZE)]
-        # store last cleared cells
+        # memoreaza celulele sterse ultima data
         self.last_cleared = set()
 
-    # check valid position for the piece
+    # verifica daca piesa poate fi plasata la pozitia data
     def can_place(self, piece, row, col):
         if row < 0 or col < 0:
             return False
@@ -22,7 +22,7 @@ class Board:
                 return False
         return True
 
-    # place the piece on the board
+    # plaseaza piesa pe tabla
     def place_piece(self, piece, row, col):
         if not self.can_place(piece, row, col):
             raise ValueError("The piece does not fit at this position.")
@@ -30,7 +30,7 @@ class Board:
             self.grid[row + offset_row][col + offset_col] = piece.color
         return self.clear_full_lines()
 
-    # check for full lines and return their coordinates
+    # verifica liniile complete si returneaza coordonatele lor
     def full_lines(self, extra_cells=()):
         rows = []
         cols = []
@@ -44,9 +44,9 @@ class Board:
                 cols.append(col)
         return rows, cols
 
-    # clear full lines from the board
+    # sterge liniile complete de pe tabla
     def clear_full_lines(self):
-        # Find both sets of lines before clearing, including any intersections.
+        # identifica randurile si coloanele complete inainte de stergere
         rows, cols = self.full_lines()
         self.last_cleared = set()
         for row in rows:
@@ -60,16 +60,16 @@ class Board:
             self.grid[row][col] = EMPTY
         return len(rows) + len(cols)
 
-    # find all valid positions for a piece
+    # gaseste toate pozitiile valide pentru piesa
     def valid_positions(self, piece):
         for row in range(BOARD_SIZE - piece.height + 1):
             for col in range(BOARD_SIZE - piece.width + 1):
                 if self.can_place(piece, row, col):
-                    # does not return a list
-                    # yields the valid positions one by one
+                    # nu returneaza o lista
+                    # furnizeaza pozitiile valide pe rand
                     yield row, col
 
-    # check if there are any valid moves left for current round
+    # verifica daca mai exista mutari valide in runda curenta
     def has_valid_moves(self, hand):
         for piece in hand:
             if piece is not None and next(self.valid_positions(piece), None) is not None:

@@ -1,9 +1,10 @@
 import random
 
 
-# each piece starts at the top left of its bounding rectangle
-# all possible shapes defined here
-# collection of tuples
+# fiecare piesa incepe din coltul din stanga sus
+# e incadrata intr un dreptunghi
+# toate formele posibile sunt definite aici
+# colectie de tupluri
 SHAPES = (
     ("dot", ((1,),)),
     ("pair", ((1, 1),)),
@@ -27,34 +28,34 @@ SHAPES = (
     ("rectangle", ((1, 1, 1), (1, 1, 1))),
 )
 
-# possible colors
+# culori posibile
 COLOR_COUNT = 6
 
 class Piece:
-    # initialize the piece
+    # initializeaza piesa
     def __init__(self, name, shape, color):
         self.name = name
         self.height = len(shape)
         self.width = len(shape[0])
         self.color = color
-        # coordinates of the cells
+        # coordonatele celulelor
         self.cells = []
         for row in range(self.height):
             for col in range(self.width):
                 if shape[row][col]:
                     self.cells.append((row, col))
 
-# generate pieces randomly
+# genereaza piese aleatoriu
 class PieceFactory:
     def __init__(self, seed=None):
         self.random = random.Random(seed)
 
     def spawn_hand(self, count=3):
-        # generate a round of 3 pieces
+        # genereaza o runda cu 3 piese
         hand = []
         for name, shape in self.random.sample(SHAPES, count):
-            # random color of the piece
+            # culoarea aleatoare a piesei
             color = self.random.randint(1, COLOR_COUNT)
-            # create object and add to the round
+            # creeaza obiectul piesei si il adauga in runda
             hand.append(Piece(name, shape, color))
         return hand
