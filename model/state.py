@@ -2,86 +2,69 @@ from model.board import Board
 from model.pieces import PieceFactory
 from utils.storage import StorageManager
 
-# states and constants
+# stari si constante
 MENU = "menu"
 PLAYING = "playing"
 GAME_OVER = "game_over"
 LINE_POINTS = 10
 COMBO_POINTS = 5
-THEME_UNLOCK_SCORES = {
-    "Workshop": 0,
-    "Winter": 100,
-    "Halloween": 300,
-}
-
-
-def unlocked_theme_count(high_score):
-    return sum(high_score >= score for score in THEME_UNLOCK_SCORES.values())
-
-
-def next_theme_unlock(high_score):
-    for theme_name, score in THEME_UNLOCK_SCORES.items():
-        if score > 0 and high_score < score:
-            return theme_name, score
-    return None
-
 
 class GameState:
     def __init__(self, storage=None, seed=None):
-        # initialize with storage manager
+        # initializeaza stocarea si incarca scorul maxim
         if storage is not None:
             self.storage = storage
         else:
             self.storage = StorageManager()
         self.high_score = self.storage.load_high_score()
-        # create all pieces and spawn a new round
+        # creeaza toate piesele si porneste o runda noua
         self.factory = PieceFactory(seed)
-        # restart the game state
+        # reseteaza starea jocului
         self.restart()
-        # initial state
+        # starea initiala
         self.status = MENU
 
-    # new game
+    # joc nou
     def restart(self):
-        # new board
+        # tabla noua
         self.board = Board()
-        # new round
+        # runda noua
         self.hand = self.factory.spawn_hand()
-        # reset score and combo
+        # reseteaza scorul si combo
         self.score = 0
         self.combo = 0
         self.lines_cleared = 0
         self.last_move = None
         self.save_failed = False
-        # change state
+        # schimba starea
         self.status = PLAYING
 
-    # get the piece in the round at index
+    # returneaza piesa de la indexul dat din runda curenta
     def piece_at(self, index):
-        # check if index is valid
+        # verifica daca indexul e valid
         if 0 <= index < len(self.hand):
             return self.hand[index]
         return None
 
-    # place the piece at index on the board at coordinates
+    # plaseaza piesa de la indexul dat pe tabla la coordonate
     def place_piece(self, index, row, col):
-        # check if game is in progress
-        # check if the piece exists
+        # verifica daca jocul e in desfasurare
+        # verifica daca piesa exista
         piece = self.piece_at(index)
         if self.status != PLAYING or piece is None:
             return False
         if not self.board.can_place(piece, row, col):
             return False
 
-        # store the current state for undo
+        # salveaza starea curenta pt anularea mutarii
         self.last_move = (
             [line[:] for line in self.board.grid], self.hand[:],
             self.score, self.combo, self.lines_cleared, self.factory.random.getstate(),
         )
 
-        # place the piece on the board and update the score
-        # 1 point for each cell of the piece
-        # more points for clearing lines and combos
+        # plaseaza piesa pe tabla si actualizeaza scorul
+        # 1 punct pt fiecare celula a piesei
+        # puncte extra pt stergerea liniilor si combo-uri
         
         lines = self.board.place_piece(piece, row, col)
         self.hand[index] = None
@@ -96,16 +79,16 @@ class GameState:
 
         self.update_high_score()
 
-        # check if the round is over
+        # verifica daca runda s a incheiat
         if all(piece is None for piece in self.hand):
             self.hand = self.factory.spawn_hand()
         if not self.board.has_valid_moves(self.hand):
             self.finish()
         
-        # successful placement
+        # plasare reusita
         return True
 
-    # game over and score update
+    # incheie jocul si actualizeaza scorul
     def finish(self):
         self.status = GAME_OVER
         self.update_high_score(persist=True)
@@ -113,22 +96,16 @@ class GameState:
     def update_high_score(self, persist=False):
         previous_high_score = self.high_score
         self.high_score = max(self.high_score, self.score)
-        # check if a new theme can be unlocked
-        reached_theme_milestone = any(
-            previous_high_score < score <= self.high_score
-            for score in THEME_UNLOCK_SCORES.values()
-        )
-        if not persist and not reached_theme_milestone:
+        if not persist:
             return
-
-        # persist the high score to storage
+        # salveaza scorul maxim in stocare
         try:
             self.high_score = self.storage.save_high_score(self.high_score)
             self.save_failed = False
         except OSError:
             self.save_failed = True
 
-    # undo the last move
+    # anuleaza ultima mutare
     def undo(self):
         if self.status != PLAYING or self.last_move is None:
             return False
@@ -143,9 +120,9 @@ class GameState:
         self.last_move = None
         return True
 
-    # highlight the best move for the current round
+    # arata cea mai buna mutare din runda curenta
     def get_hint(self):
-        # only in plying state
+        # functioneaza doar in timpul jocului
         if self.status != PLAYING:
             return None
 
@@ -154,7 +131,7 @@ class GameState:
         for index, piece in enumerate(self.hand):
             if piece is None:
                 continue
-            # keeps the first move that clears the most lines
+            # pastreaza prima mutare care sterge cele mai multe linii
             for row, col in self.board.valid_positions(piece):
                 cells = set()
                 for dr, dc in piece.cells:
