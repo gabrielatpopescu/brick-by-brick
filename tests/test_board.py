@@ -7,6 +7,7 @@ from model.board import BOARD_SIZE, Board
 from model.pieces import Piece, PieceFactory
 from model.state import MENU, PLAYING, GameState
 from utils.storage import StorageManager
+from model.state import GAME_OVER, MENU, PLAYING, GameState
 
 DOT = Piece("dot", ((1,),), 1)
 PAIR = Piece("pair", ((1, 1),), 2)
@@ -112,7 +113,30 @@ class GameStateTests(unittest.TestCase):
         self.assertEqual(game.score, 0)
         self.assertFalse(game.undo())
         self.assertTrue(game.place_piece(1, 2, 3))
-        self.assertEqual([(piece.name, piece.color) for piece in game.hand], new_hand)    
+        self.assertEqual([(piece.name, piece.color) for piece in game.hand], new_hand)   
+    def test_game_over_saves_record_and_restart_keeps_it(self):
+        game = self.game
+        game.restart()
+        game.hand = [DOT, PAIR, None]
+        for row in range(BOARD_SIZE):
+            for col in range(BOARD_SIZE):
+                game.board.grid[row][col] = (row + col) % 2
+        self.assertTrue(game.place_piece(0, 0, 0))
+        self.assertEqual(game.status, GAME_OVER)
+        self.assertEqual(self.storage.load_high_score(), 1)
+        self.assertFalse(game.undo())
+        self.assertFalse(game.place_piece(1, 1, 1))
+        # recordul ramane salvat si dupa restart
+        game.restart()
+        self.assertEqual((game.score, game.high_score, game.status), (0, 1, PLAYING))
+
+    def test_storage_recovers_from_bad_json_and_preserves_best_score(self):
+        # simulam un fisier JSON corupt
+        self.storage.filepath.write_text("{", encoding="utf-8")
+        self.assertEqual(self.storage.load_high_score(), 0)
+        self.storage.save_high_score(50)
+        self.storage.save_high_score(10)
+        self.assertEqual(GameState(self.storage).high_score, 50) 
 
 if __name__ == "__main__":
     unittest.main()
