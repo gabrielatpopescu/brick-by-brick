@@ -2,7 +2,7 @@ import random
 
 
 # fiecare piesa incepe din coltul din stanga sus
-# e incadraya intr un dreptunghi
+# e incadrata intr un dreptunghi
 # toate formele posibile sunt definite aici
 # colectie de tupluri
 SHAPES = (
