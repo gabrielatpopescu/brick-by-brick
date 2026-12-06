@@ -70,6 +70,49 @@ class GameStateTests(unittest.TestCase):
             first_hand = [(piece.name, piece.color) for piece in first.spawn_hand()]
             second_hand = [(piece.name, piece.color) for piece in second.spawn_hand()]
             self.assertEqual(first_hand, second_hand)
+    def test_combo_then_reset(self):
+        game = self.game
+        game.restart()
+        game.hand = [DOT, DOT, DOT]
+        # pregatim doua randuri carora le lipseste o celula
+        for row in range(2):
+            game.board.grid[row] = [1] * (BOARD_SIZE - 1) + [0]
+        self.assertTrue(game.place_piece(0, 0, 7))
+        self.assertEqual((game.score, game.combo), (11, 1))
+        self.assertFalse(game.place_piece(1, 1, 0))
+        self.assertEqual((game.score, game.combo), (11, 1))
+        self.assertTrue(game.place_piece(1, 1, 7))
+        self.assertEqual((game.score, game.combo), (27, 2))
+        # o mutare fara linii curatate reseteaza combo-ul
+        self.assertTrue(game.place_piece(2, 2, 7))
+        self.assertEqual((game.score, game.combo, game.lines_cleared), (28, 0, 2))
+        self.assertTrue(all(piece is not None for piece in game.hand))
+    def test_hint_is_read_only_and_prefers_clears(self):
+        game = self.game
+        game.restart()
+        game.hand = [DOT, PAIR, None]
+        game.board.grid[-1] = [1] * 6 + [0, 0]
+        before = [line[:] for line in game.board.grid]
+
+        # hint-ul nu trebuie sa modifice tabla sau scorul
+        self.assertEqual(game.get_hint(), (1, 7, 6))
+        self.assertEqual(game.board.grid, before)
+        self.assertEqual(game.score, 0)
+
+    def test_undo_restores_previous_hand_including_random_state(self):
+        game = self.game
+        game.restart()
+        game.hand = [None, DOT, None]
+        self.assertTrue(game.place_piece(1, 2, 3))
+        new_hand = [(piece.name, piece.color) for piece in game.hand]
+        # undo reface mana, tabla si scorul
+        self.assertTrue(game.undo())
+        self.assertEqual(game.hand, [None, DOT, None])
+        self.assertEqual(game.board.grid[2][3], 0)
+        self.assertEqual(game.score, 0)
+        self.assertFalse(game.undo())
+        self.assertTrue(game.place_piece(1, 2, 3))
+        self.assertEqual([(piece.name, piece.color) for piece in game.hand], new_hand)    
 
 if __name__ == "__main__":
     unittest.main()
