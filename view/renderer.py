@@ -139,3 +139,148 @@ class BoardRenderer:
 		if board is None:
 			for row, col, color in MENU_CELLS:
 				self.brick(L.cell_rect(row, col), color)
+
+	def draw_hand(self, hand, drag_slot, hint):
+		# deseneaza cele 3 sloturi cu pisele disponibile ale jucatorului
+		for index, slot in enumerate(L.SLOTS):
+			self.panel(slot, "well")
+			if hint is not None and index == hint[0]:
+				pygame.draw.rect(self.screen, self.theme["accent"], slot.inflate(-4, -4), 2)
+
+			piece = hand[index]
+			# sari peste sloturile goale sau piesa care este trasa in acest moment
+			if piece is None or index == drag_slot:
+				continue
+			# calculeaza originea piesei centrata in slot si deseneaza fiecare celula
+			x, y = L.piece_origin(index, piece)
+			for row, col in piece.cells:
+				rect = pygame.Rect(x + col * L.MINI_CELL, y + row * L.MINI_CELL,
+								L.MINI_CELL, L.MINI_CELL)
+				self.brick(rect, piece.color)
+
+	def draw_ghost_preview(self, board, piece, row, col, is_hint=False):
+		# verifica daca piesa incape la pozitia tinta si alege culoarea previzualizarii
+		fits = board.can_place(piece, row, col)
+		color = self.theme["accent"] if is_hint else self.theme["blocks"][piece.color - 1]
+		# daca nu incape, afiseaza previzualizarea cu rosu
+		if not fits:
+			color = "#f26a60"
+		tile = pygame.Surface((L.CELL - 4, L.CELL - 4), pygame.SRCALPHA)
+		pygame.draw.rect(tile, (*pygame.Color(color)[:3], 125), tile.get_rect())
+		pygame.draw.rect(tile, color, tile.get_rect(), 2)
+
+		# deseneaza previzualizarea pentru fiecare celula a piesei aflata in limitele tablei
+		for dr, dc in piece.cells:
+			target_row, target_col = row + dr, col + dc
+			if 0 <= target_row < BOARD_SIZE and 0 <= target_col < BOARD_SIZE:
+				rect = L.cell_rect(target_row, target_col).inflate(-4, -4)
+				self.screen.blit(tile, rect)
+
+	def draw_dragged_piece(self, piece, pos, grab_cell):
+		# cand piesa este in afara tablei, o deseneaza la dimensiune mica, atasata de cursor
+		row, col = grab_cell
+		x = pos[0] - col * L.MINI_CELL - L.MINI_CELL // 2
+		y = pos[1] - row * L.MINI_CELL - L.MINI_CELL // 2
+		for dr, dc in piece.cells:
+			rect = pygame.Rect(x + dc * L.MINI_CELL, y + dr * L.MINI_CELL,
+							L.MINI_CELL, L.MINI_CELL)
+			self.brick(rect, piece.color)
+
+	def draw_clear_flash(self, cells, remaining):
+		# deseneaza efectul luminos care dispare treptat pe liniile/ coloanele tocmai sterse
+		if not cells or remaining <= 0:
+			return
+		alpha = int(190 * remaining / FLASH_MS)
+		tile = pygame.Surface((L.CELL - 6, L.CELL - 6), pygame.SRCALPHA)
+		tile.fill((*pygame.Color(self.theme["accent"])[:3], alpha))
+		for row, col in cells:
+			self.screen.blit(tile, L.cell_rect(row, col).inflate(-6, -6))
+
+	def draw_hud(self, game):
+		# deseneaza panoul cu statistici: scor curent, cel mai bun scor, linii sterse si combo
+		self.panel(pygame.Rect(494, 140, 298, 188), rivets=True)
+		self.text("Score", 514, 157, "small", "muted")
+		self.text(game.score, 514, 182, "title", shadow=True, max_width=120)
+		self.text("Highest score", 653, 157, "small", "muted")
+		self.text(max(game.high_score, game.score), 653, 188, "heading", "accent", shadow=True, max_width=120)
+
+		# linile de separare intre scoruri si statisticile de linii/combo
+		pygame.draw.line(self.screen, self.theme["border"], (514, 246), (772, 246), 2)
+		self.text("Lines", 514, 261, "small", "muted")
+		self.text(game.lines_cleared, 514, 286, "body")
+		self.text("Combo", 653, 261, "small", "muted")
+		self.text(f"x{game.combo}" if game.combo else "–", 653, 286, "body")
+
+	def draw_menu(self, game):
+		# deseneaza tabla decorativa si panoul din dreapta al meniului
+		self.draw_grid()
+		panel = pygame.Rect(494, 140, 298, 432)
+		self.panel(panel, rivets=True)
+		center_x = panel.centerx
+		# titlul, instructiunile scurte, butonul Play si cel mai bun scor salvat
+		self.text("Block puzzle", center_x, 168, "heading", shadow=True, centered=True, max_width=260)
+		self.text("Drag pieces onto the board.", center_x, 218, centered=True, max_width=260)
+		self.text("Fill rows or columns", center_x, 246, centered=True, max_width=260)
+		self.text("to clear them.", center_x, 274, centered=True, max_width=260)
+		self.button(L.START, "Play", primary=True)
+		self.text(f"Highest score: {game.high_score}", center_x, 425, "heading", "accent", shadow=True, centered=True, max_width=260)
+
+	def draw_game_over(self, game):
+		shade = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
+		shade.fill((16, 12, 19, 182))
+		self.screen.blit(shade, (0, 0))
+		# deseneaza fereastra de Game Over cu scorul final si butoane
+		self.panel(L.MODAL, rivets=True)
+		self.text("Game Over", L.MODAL.centerx, 274, "heading", centered=True, shadow=True)
+		self.text("No pieces left to place.", L.MODAL.centerx, 315,
+				"body", "muted", centered=True)
+		self.text(f"Score: {game.score}    Best: {max(game.high_score, game.score)}",
+				L.MODAL.centerx, 365, "heading", "accent", centered=True, shadow=True, max_width=410)
+		if game.save_failed:
+			self.text("Score not saved.", L.MODAL.centerx, 402,
+					"small", "muted", centered=True)
+		self.button(L.OVER_RESTART, "Play again", primary=True)
+		self.button(L.OVER_MENU, "Menu")
+
+	def render(self, game, sound, drag_slot, grab_cell, mouse_pos, target, hint, flash_until):
+		# deseneaza fundalul si titlul jocului
+		self.draw_background()
+		self.text("Brick by Brick", 36, 26, "title", shadow=True)
+
+		if game.status == MENU:
+			# afiseaza ecranul de meniu principal
+			self.draw_menu(game)
+		else:
+			# afiseaza ecranul de joc
+			self.text("Drag a piece from the rack onto the board.", 40, 104, "body", "muted")
+			self.draw_grid(game.board)
+			remaining = flash_until - pygame.time.get_ticks()
+			self.draw_clear_flash(game.board.last_cleared, remaining)
+			self.draw_hand(game.hand, drag_slot, hint)
+			self.draw_hud(game)
+			self.button(L.UNDO, "Undo", enabled=game.last_move is not None)
+			self.button(L.HINT, "Hint")
+			self.button(L.RESTART, "Restart")
+			self.button(L.MENU_BUTTON, "Menu")
+
+			# daca utilizatorul trage o piesa, o deseneaza langa mouse sau ca preview pe tabla
+			if drag_slot is not None:
+				piece = game.piece_at(drag_slot)
+				if target is None:
+					self.draw_dragged_piece(piece, mouse_pos, grab_cell)
+				else:
+					self.draw_ghost_preview(game.board, piece, *target)
+			# daca nu se targe nimic dar exista un hint activ, il afiseaza pe tabla
+			elif hint is not None:
+				index, row, col = hint
+				self.draw_ghost_preview(game.board, game.hand[index], row, col, is_hint=True)
+
+		# butoanele globale (tema si sunet), vizibile in toate ecranele
+		self.button(L.THEME, f"Theme: {self.theme['name']}")
+		if sound.effects:
+			self.button(L.SOUND, "Sound off" if sound.muted else "Sound on")
+		else:
+			self.button(L.SOUND, "Sound unavailable", enabled=False)
+		# daca jocul s a incheiat, deseneaza fereastra de Game Over peste ecranul curent
+		if game.status == GAME_OVER:
+			self.draw_game_over(game)
