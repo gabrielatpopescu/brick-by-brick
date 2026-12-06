@@ -1,26 +1,30 @@
-# main placeholder
-from model.board import Board
-from model.pieces import Piece, PieceFactory
+import pygame
 
+from model.state import GameState
+from view.ui import UserInterface
+
+# numarul maxim de cadre pe secunda
+FPS = 60
 
 def main():
-    board = Board()
-    piece = Piece("dot", ((1,),), 1)
+    # initializeaza modulele Pygame pentru afisaj si fonturi
+    pygame.mixer.pre_init(frequency=44100, size=-16, channels=2, buffer=512)
+    pygame.display.init()
+    pygame.font.init()
+    try:
+        # creeaza interfata grafica legata la starea jocului si ceasul
+        ui = UserInterface(GameState())
+        clock = pygame.time.Clock()
+        while ui.running:
+            # proceseaza evenimentele de la tastatura, mouse si fereastra
+            ui.process_input()
+            # redeseneaza cadrul curent pe ecran
+            ui.render()
+            # mentine ritmul constant la 60 FPS
+            clock.tick(FPS)
+    finally:
+        pygame.quit()
 
-    if not board.can_place(piece, 0, 0):
-        raise SystemExit("piesa nu poate fi pusa pe tabla goala")
-    board.place_piece(piece, 0, 0)
-    if board.can_place(piece, 0, 0):
-        raise SystemExit("piesa nu ar trebui sa incapa pe o pozitie ocupata")
-
-    hand = PieceFactory(seed=1).spawn_hand()
-    if len(hand) != 3:
-        raise SystemExit("runda trebuie sa aiba trei piese")
-    if len({piece.name for piece in hand}) != 3:
-        raise SystemExit("piesele din mana trebuie sa fie diferite")
-
-    print("Logica functioneaza")
-
-
+# porneste jocul doar daca fisierul este rulat direct
 if __name__ == "__main__":
     main()
