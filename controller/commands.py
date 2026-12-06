@@ -17,3 +17,18 @@ class PlacePieceCommand(Command):
 
     def execute(self, game_state):
         return game_state.place_piece(self.piece_index, self.row, self.col)
+
+# command to restart the game
+class RestartGameCommand(Command):
+    def execute(self, game_state):
+        game_state.restart()
+
+# command to return to the menu
+class MenuCommand(Command):
+    def execute(self, game_state):
+        game_state.status = MENU
+
+# command to undo the last move
+class UndoCommand(Command):
+    def execute(self, game_state):
+        return game_state.undo()
